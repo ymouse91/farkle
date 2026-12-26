@@ -1,5 +1,5 @@
 /* sw.js – Farkle PWA */
-const CACHE_VERSION = 'v1.0.2';
+const CACHE_VERSION = 'v1.0.3';
 const APP_CACHE = `farkle-${CACHE_VERSION}`;
 
 const APP_SHELL = [

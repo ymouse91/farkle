@@ -14,23 +14,39 @@
 
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; background: #fafafa; }
+    html:has(dialog[open]) { overflow: hidden; }
     body {
+      --top: calc(8px + env(safe-area-inset-top, 0px));
+      --right: calc(8px + env(safe-area-inset-right, 0px));
+      --bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      --left: calc(8px + env(safe-area-inset-left, 0px));
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #fafafa; color: #000; padding: 8px;
+      background: #fafafa; color: #000; padding: var(--top) var(--right) var(--bottom) var(--left);
+      container-type: inline-size;
     }
     .container {
-      max-width: 420px; margin: 0 auto; background: #fff; border-radius: 12px;
+      max-width: 540px; margin: 0 auto; background: #fff; border-radius: 12px;
       box-shadow: 0 4px 12px rgba(0,0,0,.05); overflow: hidden; border: 1px solid #e5e7eb;
     }
 
-    /* Header: Farkle vasemmalla, vuorossa oleva nimi oikealla */
-    .header { background: #fff; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; }
-    .header h1 {
-      font-size: 20px; font-weight: 900;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    button, .player-score, .toggle { touch-action: manipulation; cursor: pointer; }
+    button, .toggle, .input-group input { min-height: 44px; }
+    button { font-family: inherit; color: inherit; }
+    .header, .help-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 10px; border-bottom: 1px solid #e5e7eb;
     }
-    .header h1 button { all: unset; cursor: pointer; }
-    .current-name { font-size: 16px; font-weight: 700; color: #111; }
+    .header h1, .help-header h2 { font-size: 20px; white-space: nowrap; }
+    .current-name {
+      flex: 1; min-width: 0; text-align: right; font-weight: 700;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .text-btn {
+      margin-left: auto; padding: 0 6px; background: transparent;
+      border: none; font-size: 15px; font-weight: 700; color: #076753;
+    }
+    #winnerName, #playerList { overflow-wrap: anywhere; }
 
     .content { padding: 10px; }
 
@@ -39,8 +55,9 @@
     .player-setup h2 { font-size: 15px; margin-bottom: 8px; }
     .input-group { margin-bottom: 6px; }
     .input-group input {
-      width: 100%; padding: 8px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-size: 15px;
+      width: 100%; padding: 8px; border: 1.5px solid #e5e7eb; border-radius: 8px; font-size: 16px;
     }
+    .toggle input { width: 20px; height: 20px; accent-color: #0a7c66; }
     .toggle {
       display:flex; align-items:center; justify-content:center; gap:8px;
       font-size:14px; margin:8px 0 10px;
@@ -56,14 +73,17 @@
 
     /* Pistenapit */
     .score-input { background: #f7f7f7; padding: 8px; border-radius: 8px; margin-bottom: 8px; border: 1px solid #e5e7eb; }
-    .score-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .score-buttons { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+    .score-btn { grid-column: span 4; }
+    .g1, .g2 { grid-column: span 3; }
+    .g6 { grid-column: span 6; }
     .score-btn {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       padding: 6px 2px; border: 1px solid #e5e7eb; background: #fff; color: #000;
       border-radius: 6px; cursor: pointer; text-align: center; transition: transform .05s;
     }
     .score-btn .combo { font-size: 15px; font-weight: 900; }
-    .score-btn .pts { font-size: 10px; color: #111; }
+    .score-btn .pts { font-size: 12px; color: #111; }
     .score-btn:active { transform: translateY(1px); }
     .score-btn.selected { outline: 2px solid #111; outline-offset: 1px; }
 
@@ -81,8 +101,8 @@
     .scoreboard { margin-top: 6px; }
     .player-score {
       display: flex; align-items: center; gap: 6px;
-      padding: 5px 6px; background: #f7f7f7; border: 1px solid #e5e7eb; border-radius: 6px;
-      margin-bottom: 4px; font-size: 13px; font-weight: 700;
+      padding: 0 0 0 10px; background: #f7f7f7; border: 1px solid #e5e7eb; border-radius: 6px;
+      margin-bottom: 6px; font-size: 15px; font-weight: 700;
     }
     .player-score.current { outline: 2px solid #111; }
     .player-score.winner { background: #0a7c66; color: #fff; border-color: #0a7c66; }
@@ -95,39 +115,63 @@
     }
     .player-score .undo-btn {
       border: none; background: transparent; font-size: 16px; line-height: 1; cursor: pointer;
-      font-weight: bold; color: #b6372f;
+      width: 44px; font-weight: bold; color: #b6372f;
     }
     .player-score .undo-btn:hover { color: #8c1f1a; }
 
     .winner-announcement { text-align: center; padding: 8px; background: #0a7c66; color: #fff; border-radius: 8px; margin-bottom: 8px; font-size: 14px; }
 
-    /* Ohje */
-    #scoreHelp {
-      display: none; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
-      padding: 8px; margin: 6px 0; font-size: 12px; line-height: 1.3;
+    .player-score.winner .undo-btn { color: white; }
+    .action-buttons .btn { margin-bottom: 0; }
+    #gameArea { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+    @container (min-width: 600px) {
+      .container:has(#gameArea:not([hidden])) { max-width: 960px; }
+      #gameArea {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: 14px;
+      }
+      .score-input { margin: 0; }
+      .scoreboard { margin-top: 2px; }
     }
-		.player-score .undo-btn {
-  border: none;
-  background: transparent;
-  font-size: 16px;
-  line-height: 1;
-  cursor: pointer;
-  font-weight: bold;     /* lihavointi */
-  color: #b6372f;        /* punainen väri */
-}
-.player-score .undo-btn:hover {
-  color: #8c1f1a;  /* tummempi punainen */
-}
-					  
+    @media (min-height: 600px) {
+      @container (min-width: 600px) {
+        .content { padding: 18px; }
+        .score-buttons { gap: 10px; }
+        .score-btn { min-height: 68px; }
+        .score-btn .combo { font-size: 18px; }
+        .score-btn .pts { font-size: 14px; }
+      }
+    }
+    @media (max-height: 599px) {
+      .content, .score-input { padding: 4px; }
+      .score-buttons { gap: 3px; }
+      .score-btn { padding: 1px; }
+      .score-btn.selected { outline-offset: -2px; }
+      .header { padding-block: 0; }
+    }
+    #gameArea[hidden] { display: none; }
+
+    /* Peliohje */
+    dialog {
+      position: fixed; inset: var(--top) var(--right) var(--bottom) var(--left);
+      margin: auto; width: min(480px, 100%); max-width: calc(100% - var(--left) - var(--right));
+      max-height: calc(100% - var(--top) - var(--bottom));
+      border: none; border-radius: 12px; color: #111; overscroll-behavior: contain;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.45); }
+    .help-header { position: sticky; top: 0; background: white; padding-inline: 16px; }
+    .rules { padding: 16px; line-height: 1.45; }
+    .rules h3 { margin: 14px 0 4px; font-size: 17px; }
+    .rules ol, .rules ul { padding-left: 22px; }
+    .rules li, .rules p { margin-bottom: 6px; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <h1>
-        <button id="titleBtn">🎲 Farkle</button>
-        <span id="currentPlayerName" class="current-name"></span>
-      </h1>
+      <h1>🎲 Farkle</h1>
+      <span id="currentPlayerName" class="current-name"></span>
+      <button id="helpBtn" class="text-btn" aria-haspopup="dialog">Peliohje</button>
     </div>
 
     <div class="content">
@@ -149,30 +193,8 @@
         <button id="startGameBtn" class="btn btn-secondary" onclick="startGame()" style="display:none;">Aloita peli</button>
       </div>
 
-      <!-- Ohjeet -->
-      <div id="scoreHelp" class="score-help" style="display: none;">
-        <div class="help-section">
-          <h4>Yksittäiset nopat:</h4>
-          <p><strong>1️⃣</strong> = 100p | <strong>5️⃣</strong> = 50p</p>
-        </div>
-        <div class="help-section">
-          <h4>Kolmoset (3 samaa):</h4>
-          <p><strong>111</strong> = 1000p | <strong>222</strong> = 200p | <strong>333</strong> = 300p</p>
-          <p><strong>444</strong> =&ensp;400p | <strong>555</strong> = 500p | <strong>666</strong> = 600p</p>
-        </div>
-        <div class="help-section">
-          <h4>Erikoisyhdistelmät:</h4>
-          <p><strong>Suora (123456)</strong> = 1500p</p>
-          <p><strong>3 paria</strong> = 1500p</p>
-          <p><strong>4 samaa</strong> = 1000p | <strong>5 samaa</strong> = 2000p | <strong>6 samaa</strong> = 3000p</p>
-        </div>
-        <div class="help-section">
-          <p><em>💡 Vihje: Voit valita useita pisteitä kerralla!</em></p>
-        </div>
-      </div>
-
       <!-- Peli -->
-      <div id="gameArea" style="display:none;">
+      <div id="gameArea" hidden>
         <div class="score-input">
           <div class="score-buttons" id="scoreButtons">
             <!-- Yksittäiset -->
@@ -180,12 +202,10 @@
             <button class="score-btn g1" data-score="50" data-dice="1"><div class="combo">5</div><div class="pts">50p</div></button>
 
             <!-- Kaksikot -->
-            <br>
             <button class="score-btn g2" data-score="200" data-dice="2"><div class="combo">11</div><div class="pts">200p</div></button>
             <button class="score-btn g2" data-score="100" data-dice="2"><div class="combo">55</div><div class="pts">100p</div></button>
 
             <!-- Kolmoset -->
-            <br>
             <button class="score-btn g3" data-score="1000" data-dice="3"><div class="combo">111</div><div class="pts">1000p</div></button>
             <button class="score-btn g3" data-score="200" data-dice="3"><div class="combo">222</div><div class="pts">200p</div></button>
             <button class="score-btn g3" data-score="300" data-dice="3"><div class="combo">333</div><div class="pts">300p</div></button>
@@ -214,30 +234,62 @@
           </div>
         </div>
 
-        <!-- Pistetaulukko -->
-        <div class="scoreboard">
-          <div id="scoreList"></div>
-          <div id="turnHint" style="font-size:12px;color:#555;text-align:center;margin-top:4px;display:none;">
-            Valitse pelaaja aloittaaksesi vuoron
+        <div class="results">
+          <!-- Pistetaulukko -->
+          <div class="scoreboard">
+            <div id="scoreList"></div>
+            <div id="turnHint" style="font-size:12px;color:#555;text-align:center;margin-top:4px;display:none;">
+              Valitse pelaaja aloittaaksesi vuoron
+            </div>
           </div>
-        </div>
 
-        <!-- Voittajan ilmoitus -->
-        <div id="winnerArea" style="display:none;">
-          <div class="winner-announcement">
-            <h2>🏆 Voittaja!</h2>
-            <p id="winnerName"></p>
+          <!-- Voittajan ilmoitus -->
+          <div id="winnerArea" style="display:none;">
+            <div class="winner-announcement">
+              <h2>🏆 Voittaja!</h2>
+              <p id="winnerName"></p>
+            </div>
           </div>
-        </div>
 
-        <!-- Alapalkin toiminnot -->
-        <div class="action-buttons" style="margin-top:6px;">
-          <button class="btn btn-secondary" onclick="newRound()">Uusi kierros</button>
-          <button class="btn btn-primary" onclick="newGame()">Uusi peli</button>
+          <!-- Alapalkin toiminnot -->
+          <div class="action-buttons" style="margin-top:6px;">
+            <button class="btn btn-secondary" onclick="newRound()">Uusi kierros</button>
+            <button class="btn btn-primary" onclick="newGame()">Uusi peli</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
+
+  <dialog id="scoreHelp" aria-labelledby="helpTitle">
+    <div class="help-header">
+      <h2 id="helpTitle">Peliohje</h2>
+      <button class="text-btn" id="closeHelp" autofocus>Sulje</button>
+    </div>
+    <div class="rules">
+      <p>Voitat, kun keräät ensimmäisenä vähintään <strong>10&nbsp;000 pistettä</strong>.</p>
+      <h3>Aloitus</h3>
+      <p>Lisää nimet yksi kerrallaan. Paina lopuksi <strong>Lisää pelaaja</strong> tyhjällä nimikentällä ja valitse <strong>Aloita peli</strong>.</p>
+      <p>Jos valitset 300 pisteen avauskynnyksen, jokaisen pelaajan ensimmäisen kirjauksen on oltava vähintään 300 pistettä. Yksinpelissä rajaa ei ole.</p>
+      <h3>Näin pelaat vuoron</h3>
+      <ol>
+        <li>Heitä kuutta noppaa. Ota sivuun vähintään yksi pisteitä tuova noppa tai yhdistelmä.</li>
+        <li>Valitse vastaavat pistenapit ja paina <strong>Lisää</strong>. Voit valita useita yhdistelmiä samasta heitosta. Toinen napautus poistaa valinnan.</li>
+        <li>Lopeta vuoro ja pidä pisteet tai heitä jäljellä olevat nopat. Jos kaikki kuusi noppaa tuottivat pisteitä, voit jatkaa kaikilla kuudella.</li>
+        <li>Jos heitto ei tuo pisteitä, paina <strong>Bust</strong>. Menetät vuoron pisteet ja vuoro päättyy.</li>
+      </ol>
+      <p>Vaihda vuoroa napauttamalla seuraavan pelaajan riviä. Yksinpelissä aloita uusi vuoro napauttamalla omaa riviäsi.</p>
+      <h3>Pisteet yhdestä heitosta</h3>
+      <ul>
+        <li>Ykkönen antaa 100 ja viitonen 50 pistettä.</li>
+        <li>Kolme ykköstä antaa 1 000 pistettä. Muut kolmoset antavat silmäluvun sata kertaa, esimerkiksi 444 antaa 400 pistettä.</li>
+        <li>Neljä samaa antaa 1&nbsp;000, viisi samaa 2&nbsp;000 ja kuusi samaa 3&nbsp;000 pistettä.</li>
+        <li>Suora (1–6) tai kolme paria antaa 1&nbsp;500 pistettä.</li>
+      </ul>
+      <h3>Korjaukset ja uusi kierros</h3>
+      <p>Rivin ⓧ peruu pelaajan viimeisen kirjauksen. <strong>Uusi kierros</strong> nollaa pisteet ja säilyttää pelaajat. <strong>Uusi peli</strong> tyhjentää myös pelaajalistan.</p>
+    </div>
+  </dialog>
 
   <script>
     // --- Sovelluksen tila ---
@@ -297,10 +349,9 @@
       currentPlayerIndex = 0;
 
       document.getElementById('playerSetup').style.display = 'none';
-      document.getElementById('gameArea').style.display = 'block';
+      document.getElementById('gameArea').hidden = false;
 
       updateScoreboard();
-      setupScoreButtons();
     };
 
     // --- Pistenapit ---
@@ -425,7 +476,7 @@
     // --- Uusi peli ---
     window.newGame = function () {
       players = []; currentPlayerIndex = -1; currentTurnScore = 0; selectedScores = []; gameWinner = null;
-      document.getElementById('gameArea').style.display = 'none';
+      document.getElementById('gameArea').hidden = true;
       document.getElementById('playerSetup').style.display = 'block';
       document.getElementById('playerNameInput').style.display = 'block';
       document.querySelector('.btn-primary').style.display = 'block';
@@ -510,10 +561,13 @@
 
     // --- Boot ---
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('titleBtn').addEventListener('click', () => {
-        const h = document.getElementById('scoreHelp');
-        h.style.display = (h.style.display === 'none' || !h.style.display) ? 'block' : 'none';
+      setupScoreButtons();
+      const help = document.getElementById('scoreHelp');
+      document.getElementById('helpBtn').addEventListener('click', () => {
+        help.showModal();
+        help.scrollTop = 0;
       });
+      document.getElementById('closeHelp').addEventListener('click', () => help.close());
 
       const inp = document.getElementById('playerNameInput');
       inp.addEventListener('keypress', e => { if (e.key === 'Enter') addPlayer(); });
