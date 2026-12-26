@@ -206,7 +206,7 @@
             <button class="score-btn g2" data-score="100" data-dice="2"><div class="combo">55</div><div class="pts">100p</div></button>
 
             <!-- Kolmoset -->
-            <button class="score-btn g3" data-score="1000" data-dice="3"><div class="combo">111</div><div class="pts">1000p</div></button>
+            <button class="score-btn g3" data-score="300" data-dice="3"><div class="combo">111</div><div class="pts">300p</div></button>
             <button class="score-btn g3" data-score="200" data-dice="3"><div class="combo">222</div><div class="pts">200p</div></button>
             <button class="score-btn g3" data-score="300" data-dice="3"><div class="combo">333</div><div class="pts">300p</div></button>
             <button class="score-btn g3" data-score="400" data-dice="3"><div class="combo">444</div><div class="pts">400p</div></button>
@@ -275,19 +275,21 @@
       <h3>Näin pelaat vuoron</h3>
       <ol>
         <li>Heitä kuutta noppaa. Ota sivuun vähintään yksi pisteitä tuova noppa tai yhdistelmä.</li>
-        <li>Valitse vastaavat pistenapit ja paina <strong>Lisää</strong>. Voit valita useita yhdistelmiä samasta heitosta. Toinen napautus poistaa valinnan.</li>
-        <li>Lopeta vuoro ja pidä pisteet tai heitä jäljellä olevat nopat. Jos kaikki kuusi noppaa tuottivat pisteitä, voit jatkaa kaikilla kuudella.</li>
+        <li>Voit heittää jäljellä olevat nopat uudelleen. Pidä eri heittojen yhdistelmät erillään. Esimerkiksi 111 ja myöhemmin heitetty 1 antavat yhteensä 400 pistettä.</li>
+        <li>Kun päätät lopettaa, valitse kertyneet yhdistelmät ja paina <strong>Lisää</strong>. Jos käytit 1–5 noppaa, pisteet jäävät talteen ja vuoro vaihtuu automaattisesti.</li>
+        <li>Jos kaikki kuusi noppaa tuottivat pisteitä, kirjaa ne painamalla <strong>Lisää</strong>. Vuoro jatkuu ja voit heittää taas kaikkia kuutta noppaa. Jos haluat lopettaa, napauta seuraavan pelaajan riviä tai yksinpelissä omaa riviäsi.</li>
       </ol>
       <h3>Bust – vuoron pisteiden menetys</h3>
       <p>Jos heität jäljellä olevat nopat uudelleen etkä saa yhtään lisäpistettä, paina <strong>Bust</strong>. Paina samaa painiketta myös silloin, kun jo vuoron ensimmäinen heitto jää pisteittä.</p>
       <p>Vuoro päättyy ja menetät kaikki tällä vuorolla keräämäsi pisteet. Aikaisempien vuorojen pisteet säilyvät.</p>
       <p><strong>Esimerkki.</strong> Olet kerännyt vuorollasi 450 pistettä. Heität kaksi jäljellä olevaa noppaa ja saat 2 ja 4. Kumpikaan ei tuo pisteitä. Paina <strong>Bust</strong>. Menetät vuoron 450 pistettä.</p>
       <h3>Vuoron vaihtaminen</h3>
-      <p>Vaihda vuoroa napauttamalla seuraavan pelaajan riviä. Yksinpelissä aloita uusi vuoro napauttamalla omaa riviäsi.</p>
+      <p><strong>Bust</strong> siirtää vuoron aina seuraavalle pelaajalle. Viimeisen pelaajan jälkeen vuoro palaa ensimmäiselle. Yksinpelissä alkaa uusi vuoro.</p>
+      <p>Voit valita pelaajan myös käsin napauttamalla hänen riviään. Jos avauskynnys ei täyty, vuoro pysyy sinulla ja voit täydentää valintaasi.</p>
       <h3>Pisteet yhdestä heitosta</h3>
       <ul>
         <li>Ykkönen antaa 100 ja viitonen 50 pistettä.</li>
-        <li>Kolme ykköstä antaa 1 000 pistettä. Muut kolmoset antavat silmäluvun sata kertaa, esimerkiksi 444 antaa 400 pistettä.</li>
+        <li>Kolme ykköstä antaa 300 pistettä. Muista kolmosista saat silmäluvun kerrottuna sadalla. Esimerkiksi 444 antaa 400 pistettä.</li>
         <li>Neljä samaa antaa 1&nbsp;000, viisi samaa 2&nbsp;000 ja kuusi samaa 3&nbsp;000 pistettä.</li>
         <li>Suora (1–6) tai kolme paria antaa 1&nbsp;500 pistettä.</li>
       </ul>
@@ -300,8 +302,6 @@
     // --- Sovelluksen tila ---
     let players = [];                    // { name, score, qualified, history[], turnAcc }
     let currentPlayerIndex = -1;         // moninpelissä -1 = ei valittua pelaajaa alussa
-    let currentTurnScore = 0;
-    let selectedScores = [];
     let gameWinner = null;
 
     // Avauskynnys (300p) päällä/pois – luetaan startGame:ssa checkboxista
@@ -360,108 +360,73 @@
     };
 
     // --- Pistenapit ---
+    function getSelection() {
+      let dice = 0, score = 0;
+      document.querySelectorAll('.score-btn.selected').forEach(button => {
+        dice += Number(button.dataset.dice);
+        score += Number(button.dataset.score);
+      });
+      return { dice, score };
+    }
+
+    function clearSelection() {
+      document.querySelectorAll('.score-btn.selected').forEach(b => b.classList.remove('selected'));
+      document.getElementById('diceWarning').style.display = 'none';
+    }
+
     function setupScoreButtons() {
-      document.querySelectorAll('.score-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-          const score = parseInt(this.dataset.score, 10);
-          toggleScoreSelection(this, score);
+      document.querySelectorAll('.score-btn').forEach(button => {
+        button.addEventListener('click', () => {
+          button.classList.toggle('selected');
+          const overLimit = getSelection().dice > 6;
+          if (overLimit) button.classList.remove('selected');
+          document.getElementById('diceWarning').style.display = overLimit ? 'block' : 'none';
         });
       });
     }
 
-    function toggleScoreSelection(button, score) {
-      if (button.classList.contains('selected')) {
-        button.classList.remove('selected');
-        const i = selectedScores.indexOf(score);
-        if (i > -1) selectedScores.splice(i, 1);
-      } else {
-        button.classList.add('selected');
-        selectedScores.push(score);
-      }
-
-      const totalDice = Array.from(document.querySelectorAll('.score-btn.selected'))
-        .reduce((sum, el) => sum + (parseInt(el.dataset.dice, 10) || 0), 0);
-      const warn = document.getElementById('diceWarning');
-
-      if (totalDice > 6) {
-        button.classList.remove('selected');
-        const i = selectedScores.indexOf(score);
-        if (i > -1) selectedScores.splice(i, 1);
-        warn.style.display = 'block';
-        return;
-      } else {
-        warn.style.display = 'none';
-      }
-
-      currentTurnScore = selectedScores.reduce((s, v) => s + v, 0);
+    function endTurn() {
+      // Myös yksinpelissä päättyneen vuoron pisteet ovat nyt turvassa.
+      players[currentPlayerIndex].turnAcc = 0;
+      currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+      clearSelection();
+      updateScoreboard();
     }
 
-    // --- Pisteiden lisääminen ---
     window.addToScore = function () {
-      if (!currentTurnScore) { alert('Valitse ensin pisteet!'); return; }
-      if (players.length > 1 && currentPlayerIndex < 0) { alert('Valitse pelaaja taulukosta.'); return; }
-
-      const p = players[currentPlayerIndex >= 0 ? currentPlayerIndex : 0];
-
-      if (players.length === 1) {
-        // Yksinpeli: ei kynnystä
-        p.score += currentTurnScore;
-        p.history.push(currentTurnScore);
-        p.turnAcc += currentTurnScore;
-        if (p.score >= 10000) { gameWinner = p; showWinner(); return; }
-
-      } else {
-        // Moninpeli
-        if (openingRuleEnabled) {
-          // Kynnys päällä: vaaditaan >= 300p ensimmäiseen hyväksyttyyn lisäykseen
-          if (!p.qualified && (p.score + currentTurnScore >= 300)) {
-            p.qualified = true;
-          }
-          if (p.qualified || (p.score + currentTurnScore >= 300)) {
-            p.score += currentTurnScore;
-            p.history.push(currentTurnScore);
-            p.turnAcc += currentTurnScore;
-            if (p.score >= 10000) { gameWinner = p; showWinner(); return; }
-          } else {
-            alert('Avauskynnys 300p ei vielä täyty.');
-          }
-        } else {
-          // Ei kynnystä: suoraan sisään
-          p.qualified = true;
-          p.score += currentTurnScore;
-          p.history.push(currentTurnScore);
-          p.turnAcc += currentTurnScore;
-          if (p.score >= 10000) { gameWinner = p; showWinner(); return; }
-        }
+      const p = players[currentPlayerIndex];
+      if (!p || gameWinner) return;
+      const { dice, score } = getSelection();
+      if (!score) { alert('Valitse ensin pisteet!'); return; }
+      if (!p.qualified && p.score + score < 300) {
+        alert('Avauskynnys 300p ei vielä täyty.');
+        return;
       }
 
-      currentTurnScore = 0;
-      selectedScores = [];
-      document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('selected'));
-      updateScoreboard();
+      p.qualified = true;
+      p.score += score;
+      p.history.push(score);
+      p.turnAcc += score;
+      if (p.score >= 10000) {
+        gameWinner = p;
+        clearSelection();
+        showWinner();
+      } else if (dice === 6) {
+        clearSelection();
+        updateScoreboard();
+      } else {
+        endTurn();
+      }
     };
 
-    // --- Bust ---
     window.bustTurn = function () {
-      if (currentPlayerIndex >= 0) {
-        const p = players[currentPlayerIndex];
-        const lose = p.turnAcc || 0;
-        if (lose > 0) {
-          p.score -= lose;
-          p.history.push(-lose);
-          p.turnAcc = 0;
-          // Qualified-status:
-          // - Yksinpeli tai kynnys pois: aina true
-          // - Kynnys päällä: ei muuteta statusta bustissa
-          if (players.length === 1 || !openingRuleEnabled) {
-            p.qualified = true;
-          }
-        }
+      const p = players[currentPlayerIndex];
+      if (!p || gameWinner) return;
+      if (p.turnAcc > 0) {
+        p.score -= p.turnAcc;
+        p.history.push(-p.turnAcc);
       }
-      currentTurnScore = 0;
-      selectedScores = [];
-      document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('selected'));
-      updateScoreboard();
+      endTurn();
     };
 
     // --- Uusi kierros ---
@@ -471,16 +436,16 @@
         p.qualified = (players.length === 1 || !openingRuleEnabled);
       });
       currentPlayerIndex = (players.length >= 1 ? 0 : -1);
-      currentTurnScore = 0; selectedScores = []; gameWinner = null;
+      gameWinner = null;
       document.getElementById('winnerArea').style.display = 'none';
       document.querySelector('.score-input').style.display = 'block';
-      document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('selected'));
+      clearSelection();
       updateScoreboard();
     };
 
     // --- Uusi peli ---
     window.newGame = function () {
-      players = []; currentPlayerIndex = -1; currentTurnScore = 0; selectedScores = []; gameWinner = null;
+      players = []; currentPlayerIndex = -1; gameWinner = null;
       document.getElementById('gameArea').hidden = true;
       document.getElementById('playerSetup').style.display = 'block';
       document.getElementById('playerNameInput').style.display = 'block';
@@ -490,8 +455,7 @@
       document.querySelector('.score-input').style.display = 'block';
       document.getElementById('playerNameInput').value = '';
       document.getElementById('playerList').innerHTML = '';
-      document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('selected'));
-      currentTurnScore = 0; selectedScores = [];
+      clearSelection();
       document.getElementById('playerNameInput').focus();
       updateScoreboard();
     };
@@ -541,10 +505,11 @@
 
     // --- Pelaajan valinta ---
     window.selectPlayer = function (i) {
-      currentPlayerIndex = (players.length === 1 ? 0 : i);
-      if (currentPlayerIndex >= 0) {
-        players[currentPlayerIndex].turnAcc = 0;
-      }
+      if (!players[i] || gameWinner) return;
+      if (players.length > 1 && currentPlayerIndex === i) return;
+      players[currentPlayerIndex].turnAcc = 0;
+      currentPlayerIndex = i;
+      clearSelection();
       updateScoreboard();
     };
 

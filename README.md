@@ -7,9 +7,10 @@ Projekti on toteutettu **Progressive Web App (PWA)** -tekniikalla, joten sen voi
 
 - Selkeä pistelaskuri yhdelle tai useammalle pelaajalle
 - Värikoodatut pistenapit eri yhdistelmille
-- Moninpeli: vuoro ei vaihdu automaattisesti → valitse aktiivinen pelaaja rivistä
-- Yksinpeli: ei 1000 pisteen aloitusrajaa
-- **Bust**: nollaa kuluvan vuoron pisteet  
+- **Lisää** kirjaa pisteet. Vuoro vaihtuu automaattisesti, kun 1–5 noppaa on käytetty. Kuudella nopalla vuoro jatkuu.
+- Pelaajan voi vaihtaa myös napauttamalla hänen riviään.
+- Moninpelissä voi valita 300 pisteen avauskynnyksen. Yksinpelissä avauskynnystä ei ole.
+- **Bust** nollaa kuluvan vuoron pisteet ja aloittaa seuraavan vuoron.
 - **Undo**: peruu viimeisimmän lisäyksen pelaajalta
 - Offline-tuki (service worker + varasivu)
 - Lisättävissä aloitusnäyttöön (Android / iOS / Desktop)
